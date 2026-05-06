@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="BigO — Production-grade code performance analyzer. Analyze time & space complexity, runtime benchmarks, and get optimization suggestions.">
+    <title>BigO — Code Performance Analyzer</title>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <!-- Chart.js for graphs -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+
+    <!-- Monaco Editor (VS Code editor) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/monaco-editor@0.45.0/min/vs/editor/editor.main.css">
+
+    <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+    <!-- ================================================================== -->
+    <!-- NAVIGATION                                                         -->
+    <!-- ================================================================== -->
+    <nav id="main-nav">
+        <div class="nav-inner">
+            <a href="#" class="nav-logo" id="nav-logo">
+                <span class="logo-icon">⚡</span>
+                <span class="logo-text">BigO</span>
+            </a>
+            <div class="nav-links">
+                <button class="nav-link active" data-page="editor" id="nav-editor">Editor</button>
+                <button class="nav-link" data-page="results" id="nav-results">Results</button>
+                <button class="nav-link" data-page="history" id="nav-history">History</button>
+            </div>
+            <div class="nav-badge">v1.0</div>
+        </div>
+    </nav>
+
+    <!-- ================================================================== -->
+    <!-- PAGE: CODE EDITOR                                                  -->
+    <!-- ================================================================== -->
+    <main id="page-editor" class="page active">
+        <div class="page-container">
+            <div class="editor-header">
+                <div>
+                    <h1 class="page-title">Analyze Your Code</h1>
+                    <p class="page-subtitle">Paste your code below to analyze time & space complexity</p>
+                </div>
+                <div class="editor-controls">
+                    <div class="select-wrapper" id="lang-select-wrapper">
+                        <select id="language-selector">
+                            <option value="python">Python</option>
+                            <option value="java">Java</option>
+                        </select>
+                        <span class="select-chevron">▾</span>
+                    </div>
+                    <button class="btn-primary" id="analyze-btn">
+                        <span class="btn-icon">▶</span>
+                        <span>Analyze</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="editor-card" id="editor-card">
+                <div class="editor-toolbar">
+                    <div class="editor-dots">
+                        <span class="dot dot-red"></span>
+                        <span class="dot dot-yellow"></span>
+                        <span class="dot dot-green"></span>
+                    </div>
+                    <span class="editor-filename" id="editor-filename">main.py</span>
+                </div>
+                <div id="monaco-editor"></div>
+            </div>
+
+            <!-- Quick templates -->
+            <div class="templates-section">
+                <p class="templates-label">Quick templates:</p>
+                <div class="templates-row">
+                    <button class="template-chip" data-template="bubble_sort">Bubble Sort</button>
+                    <button class="template-chip" data-template="binary_search">Binary Search</button>
+                    <button class="template-chip" data-template="two_sum">Two Sum (HashMap)</button>
+                    <button class="template-chip" data-template="fibonacci_dp">Fibonacci (DP)</button>
+                    <button class="template-chip" data-template="nested_loops">Triple Nested</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ================================================================== -->
+    <!-- PAGE: RESULTS DASHBOARD                                            -->
+    <!-- ================================================================== -->
+    <main id="page-results" class="page">
+        <div class="page-container">
+            <!-- Loading skeleton -->
+            <div id="results-skeleton" class="results-skeleton" style="display:none;">
+                <div class="skeleton-card"><div class="skeleton-line w60"></div><div class="skeleton-line w40"></div></div>
+                <div class="skeleton-card"><div class="skeleton-line w80"></div><div class="skeleton-line w50"></div></div>
+                <div class="skeleton-card"><div class="skeleton-line w70"></div><div class="skeleton-line w30"></div></div>
+            </div>
+
+            <!-- Actual results -->
+            <div id="results-content" style="display:none;">
+                <div class="results-header">
+                    <h1 class="page-title">Analysis Results</h1>
+                    <button class="btn-secondary" id="back-to-editor">
+                        ← Back to Editor
+                    </button>
+                </div>
+
+                <!-- Complexity Cards Row -->
+                <div class="metrics-grid">
+                    <div class="metric-card" id="card-time">
+                        <div class="metric-label">Time Complexity</div>
+                        <div class="metric-value" id="val-time">—</div>
+                        <div class="metric-bar">
+                            <div class="metric-bar-fill" id="bar-time"></div>
+                        </div>
+                    </div>
+                    <div class="metric-card" id="card-space">
+                        <div class="metric-label">Space Complexity</div>
+                        <div class="metric-value" id="val-space">—</div>
+                        <div class="metric-bar">
+                            <div class="metric-bar-fill bar-purple" id="bar-space"></div>
+                        </div>
+                    </div>
+                    <div class="metric-card" id="card-recursion">
+                        <div class="metric-label">Recursion</div>
+                        <div class="metric-value" id="val-recursion">—</div>
+                    </div>
+                    <div class="metric-card" id="card-structures">
+                        <div class="metric-label">Data Structures</div>
+                        <div class="metric-value metric-value-sm" id="val-structures">—</div>
+                    </div>
+                </div>
+
+                <!-- Charts Row -->
+                <div class="charts-grid">
+                    <div class="chart-card">
+                        <h3 class="chart-title">Execution Time vs Input Size</h3>
+                        <div class="chart-container">
+                            <canvas id="chart-time"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-card">
+                        <h3 class="chart-title">Memory Usage vs Input Size</h3>
+                        <div class="chart-container">
+                            <canvas id="chart-memory"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Suggestions -->
+                <div class="suggestions-card" id="suggestions-card">
+                    <h3 class="chart-title">💡 Optimization Suggestions</h3>
+                    <ul id="suggestions-list" class="suggestions-list"></ul>
+                </div>
+
+                <!-- Loop Details -->
+                <div class="details-card" id="loop-details-card">
+                    <h3 class="chart-title">🔍 Loop Analysis</h3>
+                    <div id="loop-details-content"></div>
+                </div>
+            </div>
+
+            <!-- Empty state -->
+            <div id="results-empty" class="empty-state">
+                <div class="empty-icon">📊</div>
+                <h2>No Results Yet</h2>
+                <p>Submit some code from the Editor to see analysis results here.</p>
+                <button class="btn-primary" id="empty-go-editor">Go to Editor</button>
+            </div>
+        </div>
+    </main>
+
+    <!-- ================================================================== -->
+    <!-- PAGE: HISTORY                                                      -->
+    <!-- ================================================================== -->
+    <main id="page-history" class="page">
+        <div class="page-container">
+            <h1 class="page-title">Submission History</h1>
+            <p class="page-subtitle">Your recent code analyses</p>
+
+            <div id="history-list" class="history-list">
+                <!-- Populated by JS -->
+            </div>
+
+            <div id="history-empty" class="empty-state" style="display:none;">
+                <div class="empty-icon">📁</div>
+                <h2>No History</h2>
+                <p>You haven't submitted any code yet.</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Monaco Editor Loader -->
+    <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.45.0/min/vs/loader.js"></script>
+    <script src="assets/app.js"></script>
+</body>
+</html>

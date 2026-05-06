@@ -1,0 +1,48 @@
+version: "3.8"
+services:
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: bigo
+    ports:
+      - "5432:5432"
+
+  redis:
+    image: redis:alpine
+    ports:
+      - "6379:6379"
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.api
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+      - redis
+    environment:
+      - POSTGRES_URL=postgresql://postgres:postgres@db:5432/bigo
+      - REDIS_URL=redis://redis:6379/0
+    volumes:
+      - ./backend:/app/backend
+
+  worker:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.api
+    command: celery -A worker.celery_app worker --loglevel=info
+    depends_on:
+      - db
+      - redis
+    environment:
+      - POSTGRES_URL=postgresql://postgres:postgres@db:5432/bigo
+      - REDIS_URL=redis://redis:6379/0
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_BACKEND_URL=redis://redis:6379/0
+    volumes:
+      - ./backend:/app/backend
+      - ./worker:/app/worker
+      - /var/run/docker.sock:/var/run/docker.sock # Allow worker to spawn sandboxes
